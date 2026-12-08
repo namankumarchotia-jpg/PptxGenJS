@@ -596,7 +596,22 @@ function slideObjectToXml (slide: PresSlide | SlideLayout): string {
 					const boxX = getSmartParseNumber(sizing.x || 0, 'X', slide._presLayout)
 					const boxY = getSmartParseNumber(sizing.y || 0, 'Y', slide._presLayout)
 
-					strSlideXml += ImageSizingXml[sizing.type]({ w: imgWidth, h: imgHeight }, { w: boxW, h: boxH, x: boxX, y: boxY })
+					// NOTE: `imgWidth`/`imgHeight` are EMU values from `getSmartParseNumber()`, which guesses inches vs EMU
+					// per dimension (a number < 100 is inches, >= 100 is already-EMU). A pixel-sized image like w: 2899,
+					// h: 97 therefore gets mixed units ({ w: 2899, h: 88696800 }) and a garbage aspect ratio, producing
+					// ex: `<a:srcRect l="-32635313919" .../>`, which PowerPoint reports as a damaged file. See #1286.
+					// `cover`/`contain` only use the w/h ratio, so pass the raw w/h (one consistent unit for both dims)
+					// when both are plain numbers; `crop` compares against the EMU box dims, so it keeps the converted values.
+					const rawW = slideItemObj.options?.w
+					const rawH = slideItemObj.options?.h
+					const isPlainNumber = (v: unknown): v is number | string =>
+						typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)))
+					const imgSizeForSizing =
+						sizing.type !== 'crop' && isPlainNumber(rawW) && isPlainNumber(rawH) && Number(rawW) > 0 && Number(rawH) > 0
+							? { w: Number(rawW), h: Number(rawH) }
+							: { w: imgWidth, h: imgHeight }
+
+					strSlideXml += ImageSizingXml[sizing.type](imgSizeForSizing, { w: boxW, h: boxH, x: boxX, y: boxY })
 					imgWidth = boxW
 					imgHeight = boxH
 				} else {

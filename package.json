@@ -22,6 +22,7 @@
 	"types": "types",
 	"scripts": {
 		"build": "rollup -c --bundleConfigAsCjs",
+		"test": "node test/image-aspect-ratio.test.mjs",
 		"start": "gulp",
 		"ship": "gulp ship",
 		"defs": "gulp reactTestDefs",
