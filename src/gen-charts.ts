@@ -1663,8 +1663,12 @@ function makeCatAxis (opts: IChartOptsLib, axisId: string, valAxisId: string): s
 		})
 	}
 	// NOTE: Adding Val Axis Formatting if scatter or bubble charts
+	// NOTE: The x-axis of a scatter/bubble chart is a value axis too, but it is the
+	// category axis: its number format comes from `catLabelFormatCode` (#1436).
+	// Fall back to `valAxisLabelFormatCode` so existing decks that only set the
+	// value-axis format keep the x-axis format they had before.
 	if (opts._type === CHART_TYPE.SCATTER || opts._type === CHART_TYPE.BUBBLE || opts._type === CHART_TYPE.BUBBLE3D) {
-		strXml += '  <c:numFmt formatCode="' + (opts.valAxisLabelFormatCode ? encodeXmlEntities(opts.valAxisLabelFormatCode) : 'General') + '" sourceLinked="1"/>'
+		strXml += '  <c:numFmt formatCode="' + (encodeXmlEntities(opts.catLabelFormatCode || opts.valAxisLabelFormatCode) || 'General') + '" sourceLinked="1"/>'
 	} else {
 		strXml += '  <c:numFmt formatCode="' + (encodeXmlEntities(opts.catLabelFormatCode) || 'General') + '" sourceLinked="1"/>'
 	}
